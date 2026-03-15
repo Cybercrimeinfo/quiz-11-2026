@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cybercrimeinfo Quiz - Week 11-2026</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;400;600;700&display=swap');
+
+        :root {
+            --bg: #0a0e17;
+            --surface: #111827;
+            --surface-hover: #1a2234;
+            --border: #1e293b;
+            --accent: #f59e0b;
+            --accent-glow: rgba(245, 158, 11, 0.15);
+            --correct: #10b981;
+            --correct-bg: rgba(16, 185, 129, 0.1);
+            --wrong: #ef4444;
+            --wrong-bg: rgba(239, 68, 68, 0.1);
+            --text: #e2e8f0;
+            --text-dim: #94a3b8;
+            --text-muted: #64748b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container { max-width: 800px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        header .badge {
+            display: inline-block;
+            background: var(--accent-glow);
+            color: var(--accent);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.35rem 1rem;
+            border-radius: 100px;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            margin-bottom: 1rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #f59e0b, #fbbf24);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header p { color: var(--text-dim); font-size: 1rem; }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), #fbbf24);
+            border-radius: 2px;
+            transition: width 0.5s ease;
+            width: 0%;
+        }
+
+        .score-display {
+            text-align: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        .score-display span { color: var(--accent); font-weight: 700; }
+
+        .question-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .question-card.answered-correct { border-color: var(--correct); }
+        .question-card.answered-wrong { border-color: var(--wrong); }
+
+        .question-number {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.75rem;
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+        }
+
+        .options { display: flex; flex-direction: column; gap: 0.6rem; }
+
+        .option {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.85rem 1.1rem;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.95rem;
+        }
+
+        .option:hover:not(.disabled) {
+            background: var(--surface-hover);
+            border-color: var(--accent);
+        }
+
+        .option .letter {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .option.correct { background: var(--correct-bg); border-color: var(--correct); }
+        .option.correct .letter { background: var(--correct); color: var(--bg); border-color: var(--correct); }
+        .option.wrong { background: var(--wrong-bg); border-color: var(--wrong); }
+        .option.wrong .letter { background: var(--wrong); color: var(--bg); border-color: var(--wrong); }
+        .option.disabled { cursor: default; opacity: 0.6; }
+        .option.correct.disabled, .option.wrong.disabled { opacity: 1; }
+
+        .feedback {
+            margin-top: 1rem;
+            padding: 0.85rem 1rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .feedback.show { display: block; }
+        .feedback.correct-fb { background: var(--correct-bg); color: var(--correct); border: 1px solid rgba(16,185,129,0.2); }
+        .feedback.wrong-fb { background: var(--wrong-bg); color: var(--wrong); border: 1px solid rgba(239,68,68,0.2); }
+
+        .results {
+            background: var(--surface);
+            border: 1px solid var(--accent);
+            border-radius: 12px;
+            padding: 3rem 2rem;
+            text-align: center;
+            display: none;
+        }
+
+        .results.show { display: block; }
+        .results h2 { font-size: 1.5rem; margin-bottom: 0.5rem; }
+
+        .results .final-score {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 3.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f59e0b, #fbbf24);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 1rem 0;
+        }
+
+        .results .message { color: var(--text-dim); margin-bottom: 2rem; }
+
+        .btn-restart {
+            background: var(--accent);
+            color: var(--bg);
+            border: none;
+            padding: 0.85rem 2rem;
+            border-radius: 8px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-restart:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem 0;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            border-top: 1px solid var(--border);
+            margin-top: 2rem;
+        }
+
+        footer a { color: var(--accent); text-decoration: none; }
+
+        @media (max-width: 600px) {
+            .container { padding: 1rem; }
+            header h1 { font-size: 1.5rem; }
+            .question-card { padding: 1.25rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="badge">Week 11-2026</div>
+            <h1>Cybercrimeinfo Quiz</h1>
+            <p>8 t/m 14 maart 2026 - 20 meerkeuzevragen</p>
+        </header>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="score-display">
+            Score: <span id="currentScore">0</span> / <span id="totalAnswered">0</span>
+        </div>
+
+        <div id="quizContainer"></div>
+
+        <div class="results" id="results">
+            <h2>Quiz voltooid!</h2>
+            <div class="final-score" id="finalScore">0 / 20</div>
+            <div class="message" id="resultMessage"></div>
+            <button class="btn-restart" onclick="restartQuiz()">Opnieuw spelen</button>
+        </div>
+    </div>
+
+    <footer>
+        &copy; 2026 <a href="https://www.ccinfo.nl">Cybercrimeinfo</a> - Het cybercrime-platform van Nederland en Belgi&euml;
+    </footer>
+
+    <script>
+        const questions = [
+            {
+                q: "Welk domein misbruikten phishers om volledig onzichtbaar te worden voor beveiligingstools, volgens onderzoekers van Infoblox?",
+                options: [".local", ".onion", ".arpa", ".internal"],
+                correct: 2,
+                explanation: "Onderzoekers van Infoblox ontdekten dat aanvallers het .arpa domein misbruikten, normaal gereserveerd voor internetinfrastructuur en reverse DNS lookups, om phishing sites te hosten die onzichtbaar zijn voor e-mail gateways."
+            },
+            {
+                q: "Met hoeveel procent steeg het misbruik van beheertools als aanvalsvector in 2025, volgens Huntress?",
+                options: ["89 procent", "155 procent", "277 procent", "340 procent"],
+                correct: 2,
+                explanation: "Huntress rapporteerde in het 2026 Cyber Threat Report een stijging van 277 procent in het misbruik van legitieme beheertools. RMM misbruik is nu goed voor 24 procent van alle geobserveerde incidenten."
+            },
+            {
+                q: "Hoeveel ransomware incidenten registreerde NCC Group wereldwijd in 2025?",
+                options: ["Bijna 4.000", "Bijna 6.000", "Bijna 8.000", "Meer dan 10.000"],
+                correct: 2,
+                explanation: "NCC Group telde bijna achtduizend ransomware incidenten in 2025, een stijging van vijftig procent ten opzichte van 2024. Qilin was de meest actieve groep met 1.022 aanvallen."
+            },
+            {
+                q: "Welke ransomwaregroep was de meest actieve in 2025 met 1.022 aanvallen?",
+                options: ["LockBit", "Akira", "Qilin", "CL0P"],
+                correct: 2,
+                explanation: "Qilin was de meest actieve ransomwaregroep in 2025 met 1.022 aanvallen, goed voor dertien procent van het totaal. Akira volgde met 755 en CL0P met 517 aanvallen."
+            },
+            {
+                q: "Hoeveel losgeld eiste ShinyHunters van Odido voor de gestolen klantgegevens?",
+                options: ["250.000 euro", "500.000 euro", "1 miljoen euro", "2,5 miljoen euro"],
+                correct: 2,
+                explanation: "ShinyHunters eiste 1 miljoen euro losgeld. Odido weigerde te betalen, waarna de groep miljoenen klantgegevens op het dark web publiceerde en circa 400 andere organisaties dreigde."
+            },
+            {
+                q: "Via welk platform verkreeg ShinyHunters toegang tot data van honderden organisaties?",
+                options: ["Microsoft 365", "Salesforce Experience Cloud", "Google Workspace", "AWS S3"],
+                correct: 1,
+                explanation: "ShinyHunters verkreeg via misconfiguraties in Salesforce Experience Cloud toegang tot klantgegevens. Het probleem lag bij organisaties die het gastgebruikersprofiel te open hadden geconfigureerd."
+            },
+            {
+                q: "Welke Iraanse hacktivistengroep claimt data gewist te hebben van meer dan 200.000 systemen bij Stryker?",
+                options: ["Charming Kitten", "MuddyWater", "Handala", "APT33"],
+                correct: 2,
+                explanation: "De aan het Iraanse Ministerie van Inlichtingen gelinkte groep Handala claimt via Microsoft Intune data te hebben gewist van meer dan 200.000 systemen bij Stryker. Het bedrijf stuurde meer dan 5.000 medewerkers in Ierland naar huis."
+            },
+            {
+                q: "In hoeveel landen is medisch technologiebedrijf Stryker actief?",
+                options: ["32", "54", "79", "105"],
+                correct: 2,
+                explanation: "Stryker heeft 56.000 werknemers in 79 landen. De aanval door Handala via Microsoft Intune veroorzaakte een wereldwijde netwerkverstoring."
+            },
+            {
+                q: "Hoeveel kwetsbaarheden repareerde Microsoft in de Patch Tuesday van maart 2026?",
+                options: ["47", "63", "83", "112"],
+                correct: 2,
+                explanation: "Microsoft repareerde 83 kwetsbaarheden in maart, waarvan acht kritiek. CVE-2026-26110, een type confusion kwetsbaarheid in Office, was bijzonder zorgwekkend vanwege de Preview Pane als aanvalsvector."
+            },
+            {
+                q: "Welke aanvalsvector maakt CVE-2026-26110 in Microsoft Office zo gevaarlijk?",
+                options: ["E-mail bijlage openen", "Macro uitvoeren", "Windows Preview Pane (zonder klik)", "USB drive aansluiten"],
+                correct: 2,
+                explanation: "Het simpelweg selecteren en bekijken van een kwaadaardig document in Verkenner via het Preview Pane is voldoende om gecompromitteerd te raken, zonder het bestand te openen. De kwetsbaarheid treft Office 2016 tot en met 365."
+            },
+            {
+                q: "Hoeveel verdachten van bankhelpdeskfraude toont de politie in de campagne 'Game Over?!'?",
+                options: ["25", "50", "100", "200"],
+                correct: 2,
+                explanation: "De politie toont onder de naam 'Game Over?!' camerabeelden van 100 verdachten van bankhelpdeskfraude en nepagentenfraude. Vanaf 23 maart 2026 worden de beelden ongeblurd getoond als verdachten zich niet melden."
+            },
+            {
+                q: "Naar hoeveel incidenten steeg het aantal gevallen van nepagentenfraude in 2025?",
+                options: ["Ruim 3.000", "Ruim 7.500", "Ruim 13.000", "Ruim 25.000"],
+                correct: 2,
+                explanation: "Het aantal incidenten met nepagenten steeg in 2025 naar ruim 13.000. De slachtoffers zijn voornamelijk kwetsbare ouderen die telefonisch worden benaderd."
+            },
+            {
+                q: "Hoeveel dollar betaalde Google in 2025 aan bug bounties?",
+                options: ["$8,4 miljoen", "$12 miljoen", "$17,1 miljoen", "$24,3 miljoen"],
+                correct: 2,
+                explanation: "Google betaalde $17,1 miljoen aan bug bounties in 2025, een stijging ten opzichte van $12 miljoen in 2024. Sinds 2010 heeft Google in totaal meer dan $81,6 miljoen uitgekeerd."
+            },
+            {
+                q: "Voor welk bedrag nam Google het cybersecuritybedrijf Wiz over?",
+                options: ["$12 miljard", "$23 miljard", "$32 miljard", "$45 miljard"],
+                correct: 2,
+                explanation: "Google voltooide de overname van Wiz voor $32 miljard. Een eerder bod van $23 miljard in 2024 werd afgewezen. Wiz had in 2025 een jaarlijkse terugkerende omzet van meer dan $1 miljard."
+            },
+            {
+                q: "Hoeveel gasten werden getroffen door het datalek bij Bastion Hotels?",
+                options: ["1.200", "3.500", "6.000", "12.000"],
+                correct: 2,
+                explanation: "Bij Bastion Hotels werden persoonlijke gegevens van circa 6.000 gasten buitgemaakt nadat een medewerker op een phishingmail klikte. De gelekte data omvat namen, telefoonnummers, adressen en creditcardgegevens."
+            },
+            {
+                q: "Welke boete kreeg Hyundai Spanje opgelegd voor een datalek waarbij meer dan een miljoen klantgegevens onversleuteld werden buitgemaakt?",
+                options: ["500.000 euro", "1 miljoen euro", "2 miljoen euro", "5 miljoen euro"],
+                correct: 2,
+                explanation: "De Spaanse privacytoezichthouder AEPD legde een boete op van 2 miljoen euro. Na korting voor vrijwillige betaling werd dit 1,6 miljoen euro. De oorzaak was een bekende beveiligingspatch die niet tijdig was ge\u00efnstalleerd."
+            },
+            {
+                q: "Hoeveel scamadvertenties verwijderde Meta in 2025?",
+                options: ["42 miljoen", "89 miljoen", "159 miljoen", "230 miljoen"],
+                correct: 2,
+                explanation: "Meta verwijderde 159 miljoen scamadvertenties in 2025 en schakelde 10,9 miljoen Facebook en Instagram accounts uit die gelinkt waren aan criminele operaties."
+            },
+            {
+                q: "Welk dreigingsactor compromitteerde het populaire nx npm pakket via een kwetsbare GitHub workflow?",
+                options: ["APT28", "Lazarus", "UNC6426", "ShinyHunters"],
+                correct: 2,
+                explanation: "Dreigingsactor UNC6426 compromitteerde het nx npm pakket en gebruikte credential stealer QUIETVAULT om tokens te verzamelen. Via een gestolen GitHub token escaleerde UNC6426 binnen 72 uur naar AWS administrator rechten."
+            },
+            {
+                q: "Hoeveel beveiligingslekken werden gedicht in Google Chrome versie 146?",
+                options: ["14", "21", "29", "38"],
+                correct: 2,
+                explanation: "Google Chrome 146 dichtte 29 kwetsbaarheden, waaronder een kritieke heap buffer overflow in de WebML component. Google keerde meer dan $150.000 aan bug bounties uit voor deze ronde."
+            },
+            {
+                q: "Welk percentage van alle door Microsoft geblokkeerde phishingpogingen was halverwege 2025 afkomstig van het platform Tycoon 2FA?",
+                options: ["23 procent", "41 procent", "62 procent", "78 procent"],
+                correct: 2,
+                explanation: "Halverwege 2025 was Tycoon 2FA verantwoordelijk voor ongeveer 62 procent van alle door Microsoft geblokkeerde phishingpogingen. Het platform was actief sinds augustus 2023 en had meer dan 500 Belgische slachtoffers."
+            }
+        ];
+
+        let score = 0;
+        let answered = 0;
+
+        function buildQuiz() {
+            var container = document.getElementById('quizContainer');
+            container.innerHTML = '';
+            score = 0;
+            answered = 0;
+            updateScore();
+
+            questions.forEach(function(q, i) {
+                var card = document.createElement('div');
+                card.className = 'question-card';
+                card.id = 'q' + i;
+
+                var optionsHTML = q.options.map(function(opt, j) {
+                    var letters = ['A', 'B', 'C', 'D'];
+                    return '<div class="option" onclick="selectAnswer(' + i + ', ' + j + ')" id="q' + i + 'o' + j + '">' +
+                        '<span class="letter">' + letters[j] + '</span>' +
+                        '<span>' + opt + '</span>' +
+                    '</div>';
+                }).join('');
+
+                card.innerHTML = '<div class="question-number">Vraag ' + (i + 1) + ' van ' + questions.length + '</div>' +
+                    '<div class="question-text">' + q.q + '</div>' +
+                    '<div class="options">' + optionsHTML + '</div>' +
+                    '<div class="feedback" id="fb' + i + '"></div>';
+
+                container.appendChild(card);
+            });
+        }
+
+        function selectAnswer(qIndex, oIndex) {
+            var q = questions[qIndex];
+            var card = document.getElementById('q' + qIndex);
+
+            if (card.classList.contains('answered-correct') || card.classList.contains('answered-wrong')) return;
+
+            var isCorrect = oIndex === q.correct;
+            answered++;
+            if (isCorrect) score++;
+
+            q.options.forEach(function(_, j) {
+                var opt = document.getElementById('q' + qIndex + 'o' + j);
+                opt.classList.add('disabled');
+                if (j === q.correct) opt.classList.add('correct');
+                if (j === oIndex && !isCorrect) opt.classList.add('wrong');
+            });
+
+            var fb = document.getElementById('fb' + qIndex);
+            fb.className = 'feedback show ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+            fb.textContent = (isCorrect ? '\u2713 Goed! ' : '\u2717 Fout. ') + q.explanation;
+
+            card.classList.add(isCorrect ? 'answered-correct' : 'answered-wrong');
+
+            updateScore();
+
+            if (answered === questions.length) {
+                setTimeout(showResults, 800);
+            }
+        }
+
+        function updateScore() {
+            document.getElementById('currentScore').textContent = score;
+            document.getElementById('totalAnswered').textContent = answered;
+            document.getElementById('progressFill').style.width = ((answered / questions.length) * 100) + '%';
+        }
+
+        function showResults() {
+            var results = document.getElementById('results');
+            results.classList.add('show');
+
+            var pct = Math.round((score / questions.length) * 100);
+            document.getElementById('finalScore').textContent = score + ' / ' + questions.length;
+
+            var msg;
+            if (pct === 100) msg = 'Perfect! Je bent een echte cybercrime-expert!';
+            else if (pct >= 80) msg = 'Uitstekend! Je bent goed op de hoogte van het cybercrimenieuws.';
+            else if (pct >= 60) msg = 'Goed gedaan! Je kent het meeste nieuws van deze week.';
+            else if (pct >= 40) msg = 'Niet slecht, maar er valt nog wat te leren. Lees de artikelen op ccinfo.nl!';
+            else msg = 'Tijd om ccinfo.nl vaker te bezoeken! Volgende week beter.';
+
+            document.getElementById('resultMessage').textContent = msg;
+            results.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function restartQuiz() {
+            document.getElementById('results').classList.remove('show');
+            buildQuiz();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        buildQuiz();
+    </script>
+</body>
+</html>
